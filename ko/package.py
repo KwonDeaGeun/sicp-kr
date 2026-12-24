@@ -11,6 +11,51 @@ if not (source / "toc.json").exists():
     raise SystemExit("Run yarn json first")
 dest.mkdir(exist_ok=True)
 shutil.copytree(source, dest / "json", dirs_exist_ok=True)
+import hashlib
+
+translations = json.loads((root / "ko/korean.json").read_text())
+titles = translations["titles"]
+def entries(value):
+    if isinstance(value, dict):
+        yield value
+        for item in value.values():
+            yield from entries(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from entries(item)
+
+def label(key, sep=" "):
+    return (key + sep if key[0].isdigit() else "") + titles[key]
+
+def write_page(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+
+toc_path = dest / "json/toc.json"
+toc = json.loads(toc_path.read_text())
+for entry in entries(toc):
+    if "nodeData" in entry:
+        entry["label"] = label(entry["nodeData"])
+write_page(toc_path, toc)
+for key in titles:
+    page_path = dest / "json" / (key + ".json")
+    if not page_path.exists():
+        print("No separate page:", key)
+        continue
+    page = json.loads(page_path.read_text())
+    for entry in page:
+        if entry.get("tag") == "TITLE":
+            entry["body"] = label(key, "\u00a0\u00a0")
+            break
+    if key in translations["pages"]:
+        digest, lines = translations["pages"][key]
+        nodes = [e for e in entries(page) if e.get("tag") == "#text" and e["body"].strip()]
+        original = [e["body"] for e in nodes]
+        if hashlib.sha256(json.dumps(original).encode()).hexdigest() != digest:
+            raise ValueError(f"Review changed source for {key}")
+        for node, line in zip(nodes, lines, strict=True):
+            node["body"] = line
+    write_page(page_path, page)
+
 refs = set()
 def visit(obj):
     if isinstance(obj, dict):
