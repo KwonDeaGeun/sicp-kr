@@ -46,6 +46,17 @@ for key in titles:
         if entry.get("tag") == "TITLE":
             entry["body"] = label(key, "\u00a0\u00a0")
             break
+    if key == "4.4.4":
+        headings = [
+            "구동 루프", "평가기", "패턴 맞추기로 단언 찾기", "규칙과 단일화",
+            "데이터베이스 관리", "스트림 연산", "질의 구문 함수와 구체화", "프레임과 바인딩"
+        ]
+        nested = [e for e in entries(page) if e.get("tag") == "TITLE" and e.get("id", "").startswith("#sec4.4.4.")]
+        for index, (entry, title) in enumerate(zip(nested, headings, strict=True), 1):
+            number = f"4.4.4.{index}"
+            if entry["id"] != "#sec" + number:
+                raise ValueError("Review query system headings")
+            entry["body"] = number + "   " + title
     if key in translations["pages"]:
         digest, lines = translations["pages"][key]
         nodes = [e for e in entries(page) if e.get("tag") == "#text" and e["body"].strip()]
@@ -78,6 +89,6 @@ for ref in refs:
     shutil.copy2(asset, target)
 shutil.copy2(root / "LICENSE", dest / "LICENSE")
 shutil.copy2(root / "README.ko.md", dest / "README.ko.md")
-(dest / "index.html").write_text("""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SICP JS 한국어 학습용 데이터</title><h1>SICP JS 한국어 학습용 데이터</h1><p>비공식 번역 프로젝트입니다. 번역이 완료되지 않은 절은 영어로 제공됩니다.</p><p>이 사이트는 Source Academy 프론트엔드가 불러오는 교재 데이터입니다.</p><ul><li><a href="json/toc.json">목차 JSON</a></li><li><a href="json/1.1.json">1.1절 한국어 샘플 JSON</a></li><li><a href="https://github.com/source-academy/sicp">원본 저장소</a></li><li><a href="LICENSE">라이선스</a></li></ul></html>""")
+(dest / "index.html").write_text("""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SICP JS 한국어 학습용 데이터</title><h1>SICP JS 한국어 학습용 데이터</h1><p>비공식 번역 프로젝트입니다. 개인 학습용으로 번역한 교재이며 예제 코드와 수식은 원문을 유지했습니다.</p><p>이 사이트는 Source Academy 프론트엔드가 불러오는 교재 데이터입니다.</p><ul><li><a href="json/toc.json">목차 JSON</a></li><li><a href="json/1.1.json">1.1절 한국어 샘플 JSON</a></li><li><a href="https://github.com/source-academy/sicp">원본 저장소</a></li><li><a href="LICENSE">라이선스</a></li></ul></html>""")
 (dest / ".nojekyll").touch()
 print(f"Packaged {len(list(source.glob('*.json')))} JSON files and {len(refs)} referenced images.")
